@@ -1,0 +1,28 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+crash.log
+**/.build/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Generated at deploy time
+frontend/config.js
+
+# Local secrets / env
+.env
+.env.*
+local.settings.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Local tooling
+.claude/
