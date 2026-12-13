@@ -28,7 +28,8 @@ function corsHeaders(request) {
 function secured(handler) {
   return async (request, context) => {
     const headers = corsHeaders(request);
-    if (request.method === "OPTIONS") return { status: 204, headers };
+    // 200 rather than 204: the Functions host drops custom headers on 204 responses.
+    if (request.method === "OPTIONS") return { status: 200, body: "", headers };
     try {
       const user = await authenticate(request);
       return { ...(await handler(request, user, context)), headers };
