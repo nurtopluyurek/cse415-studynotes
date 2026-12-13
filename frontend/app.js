@@ -182,11 +182,19 @@ async function loadNotes({ quiet = false } = {}) {
 $("notes").addEventListener("click", async (e) => {
   const id = e.target.closest("[data-id]")?.dataset.id;
   if (!id) return;
+  // Open the tab synchronously inside the click, otherwise popup blockers drop it after the await.
+  const tab = window.open("about:blank", "_blank");
   try {
     const { url } = await api(`/notes/${id}/download`);
     gtag("event", "open_note");
-    window.open(url, "_blank", "noopener");
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.location.href = url;
+    }
   } catch (err) {
+    tab?.close();
     toast(`Could not open note: ${err.message}`, "error");
   }
 });
