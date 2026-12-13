@@ -3,7 +3,7 @@
 CSE 415 Cloud Computing term project. Students sign in with Microsoft Entra ID, upload course notes (PDF, Markdown, images), and browse and open them later. The front end and API run on **Azure**. Storage, the database and the event-driven function run on **AWS**. The two clouds talk to each other on every request.
 
 - **Live app:** https://blue-ocean-0ae9b880f.4.azurestaticapps.net (torn down after the demo recording to keep the cost at zero)
-- **Demo video:** `<link>`
+- **Demo video:** https://youtu.be/yVnqicvkmMg
 
 ## Architecture
 
@@ -149,7 +149,15 @@ terraform -chdir=infra/aws destroy
 
 Budget alerts of **$5 per month** exist on both accounts, at 50%, 100% and forecast 100%.
 
-**Actual cost screenshot:** `docs/cost-azure.png`, `docs/cost-aws.png` (to be added).
+**Actual cost** on 13 December 2026, the day of the demo: $0.00 on both accounts. Billing data can lag by up to a day.
+
+Azure – $5 budget, $0.00 spent:
+
+![Azure budget page showing $0.00 spent of $5.00](docs/cost-azure.png)
+
+AWS – $5 budget, $0.00 spent:
+
+![AWS budget page showing $0.00 used of $5.00](docs/cost-aws.png)
 
 ## What we would improve
 
