@@ -154,6 +154,11 @@ resource "azurerm_function_app_flex_consumption" "api" {
 
   site_config {
     application_insights_connection_string = azurerm_application_insights.main.connection_string
+    # Wildcard is safe here: the API authenticates with a Bearer token, never cookies.
+    # (A computed SWA hostname here triggers an azurerm "inconsistent final plan" bug on first create.)
+    cors {
+      allowed_origins = ["*"]
+    }
   }
 
   # No secret values here: AWS credentials are Key Vault references resolved with the managed identity.
@@ -166,7 +171,6 @@ resource "azurerm_function_app_flex_consumption" "api" {
     NOTES_BUCKET                     = local.aws.bucket_name
     ENTRA_TENANT_ID                  = data.azurerm_client_config.current.tenant_id
     ENTRA_API_CLIENT_ID              = var.entra_client_id
-    ALLOWED_ORIGINS                  = "https://${azurerm_static_web_app.web.default_host_name},http://localhost:8080"
   }
 
   tags = local.tags

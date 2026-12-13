@@ -2,7 +2,7 @@
 
 CSE 415 Cloud Computing term project. Students sign in with Microsoft Entra ID, upload course notes (PDF, Markdown, images), and browse and open them later. The front end and API run on **Azure**. Storage, the database and the event-driven function run on **AWS**. The two clouds talk to each other on every request.
 
-- **Live app:** `<static-web-app-url>`
+- **Live app:** https://blue-ocean-0ae9b880f.4.azurestaticapps.net (torn down after the demo recording to keep the cost at zero)
 - **Demo video:** `<link>`
 
 ## Architecture
@@ -153,7 +153,7 @@ Budget alerts of **$5 per month** exist on both accounts, at 50%, 100% and forec
 
 ## What we would improve
 
-- Restrict S3 CORS to the Static Web App origin. It is `*` now because the two stacks would otherwise depend on each other.
+- Restrict CORS to the Static Web App origin. S3 and the Function App use `*` now. For S3, a specific origin would make the two stacks depend on each other. For the Function, a computed hostname triggers an azurerm provider bug on first create. The risk is low because the API uses Bearer tokens, not cookies.
 - Replace the IAM access key in Key Vault with Azure → AWS workload identity federation (`AssumeRoleWithWebIdentity` using the Function's managed identity token). That would remove the long-lived key entirely.
 - Narrow the CI roles, which are `AdministratorAccess` on AWS and Contributor + User Access Administrator on Azure, to least privilege.
 - Add virus scanning or thumbnails in the Lambda, plus delete and share features.
@@ -162,4 +162,4 @@ Budget alerts of **$5 per month** exist on both accounts, at 50%, 100% and forec
 
 | Member | Contribution |
 |---|---|
-| Münevver Nur Topluyürek | `<fill in>` |
+| Münevver Nur Topluyürek | Sole member: all parts (architecture, application code, Terraform, CI/CD, documentation and demo) |
