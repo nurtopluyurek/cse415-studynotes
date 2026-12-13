@@ -17,7 +17,7 @@ if (cfg?.gaMeasurementId) {
 }
 
 // ---------- Microsoft Entra ID (MSAL) ----------
-const msal = DEMO ? null : new msalBrowser.PublicClientApplication({
+const msalApp = DEMO ? null : new window.msal.PublicClientApplication({
   auth: {
     clientId: cfg.spaClientId,
     authority: `https://login.microsoftonline.com/${cfg.tenantId}`,
@@ -28,11 +28,11 @@ const msal = DEMO ? null : new msalBrowser.PublicClientApplication({
 const loginRequest = { scopes: [cfg?.apiScope] };
 
 async function getToken() {
-  const account = msal.getActiveAccount();
+  const account = msalApp.getActiveAccount();
   try {
-    return (await msal.acquireTokenSilent({ ...loginRequest, account })).accessToken;
+    return (await msalApp.acquireTokenSilent({ ...loginRequest, account })).accessToken;
   } catch {
-    return (await msal.acquireTokenPopup(loginRequest)).accessToken;
+    return (await msalApp.acquireTokenPopup(loginRequest)).accessToken;
   }
 }
 
@@ -250,16 +250,16 @@ $("uploadForm").addEventListener("submit", async (e) => {
 $("search").addEventListener("input", renderNotes);
 $("courseFilter").addEventListener("change", renderNotes);
 $("refresh").addEventListener("click", () => loadNotes({ quiet: true }));
-$("signIn").addEventListener("click", () => (DEMO ? showSignedIn("Demo Student") : msal.loginRedirect(loginRequest)));
-$("signOut").addEventListener("click", () => (DEMO ? location.reload() : msal.logoutRedirect()));
+$("signIn").addEventListener("click", () => (DEMO ? showSignedIn("Demo Student") : msalApp.loginRedirect(loginRequest)));
+$("signOut").addEventListener("click", () => (DEMO ? location.reload() : msalApp.logoutRedirect()));
 
 if (!DEMO) {
-  msal.initialize().then(async () => {
-    const result = await msal.handleRedirectPromise();
+  msalApp.initialize().then(async () => {
+    const result = await msalApp.handleRedirectPromise();
     if (result?.account) gtag("event", "login", { method: "entra_id" });
-    const account = result?.account ?? msal.getAllAccounts()[0];
+    const account = result?.account ?? msalApp.getAllAccounts()[0];
     if (account) {
-      msal.setActiveAccount(account);
+      msalApp.setActiveAccount(account);
       showSignedIn(account.name || account.username);
     }
   });
