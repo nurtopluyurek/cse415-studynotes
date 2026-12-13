@@ -19,6 +19,9 @@ TENANT_ID=$(az account show --query tenantId -o tsv)
 AWS_ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 SUFFIX=$(echo -n "$SUB_ID" | sha1sum | cut -c1-6)
 ME_OID=$(az ad signed-in-user show --query id -o tsv)
+# GitHub OIDC "sub" prefix – newer repos use immutable IDs (repo:owner@id/name@id), so ask GitHub.
+SUB_PREFIX=$(gh api "repos/${GH_REPO}/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null || true)
+SUB_PREFIX="${SUB_PREFIX:-repo:${GH_REPO}}"
 
 echo "== Azure: remote state storage"
 TF_RG=rg-tfstate
@@ -39,7 +42,7 @@ if [ -z "$GH_APP_ID" ]; then
 fi
 az ad sp show --id "$GH_APP_ID" -o none 2>/dev/null || az ad sp create --id "$GH_APP_ID" -o none
 GH_SP_OID=$(az ad sp show --id "$GH_APP_ID" --query id -o tsv)
-for subject in "repo:${GH_REPO}:ref:refs/heads/main" "repo:${GH_REPO}:pull_request"; do
+for subject in "${SUB_PREFIX}:ref:refs/heads/main" "${SUB_PREFIX}:pull_request"; do
   name=$(echo "$subject" | tr -c 'a-zA-Z0-9-' '-' | cut -c1-100)
   az ad app federated-credential create --id "$GH_APP_ID" -o none --parameters \
     "{\"name\":\"${name}\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"${subject}\",\"audiences\":[\"api://AzureADTokenExchange\"]}" \
@@ -102,7 +105,7 @@ cat > "$WORK/trust.json" <<EOF
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
       "StringEquals": { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" },
-      "StringLike": { "token.actions.githubusercontent.com:sub": ["repo:${GH_REPO}:ref:refs/heads/main", "repo:${GH_REPO}:pull_request"] }
+      "StringLike": { "token.actions.githubusercontent.com:sub": ["${SUB_PREFIX}:ref:refs/heads/main", "${SUB_PREFIX}:pull_request"] }
     }
   }]
 }
