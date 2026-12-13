@@ -9,19 +9,36 @@ import { ddb, s3, TABLE, BUCKET } from "../aws.js";
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = ["application/pdf", "text/plain", "text/markdown", "image/png", "image/jpeg"];
 
-// Wraps a handler with token validation and uniform error responses.
+// CORS is handled here (not in platform settings) so Terraform needs no unknown-at-plan values.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean);
+
+function corsHeaders(request) {
+  const origin = request.headers.get("origin");
+  if (!origin || !ALLOWED_ORIGINS.includes(origin)) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "3600",
+    Vary: "Origin",
+  };
+}
+
+// Wraps a handler with CORS, token validation and uniform error responses.
 function secured(handler) {
   return async (request, context) => {
+    const headers = corsHeaders(request);
+    if (request.method === "OPTIONS") return { status: 204, headers };
     try {
       const user = await authenticate(request);
-      return await handler(request, user, context);
+      return { ...(await handler(request, user, context)), headers };
     } catch (err) {
       if (err instanceof AuthError) {
         context.warn(err.message);
-        return { status: 401, jsonBody: { error: "unauthorized" } };
+        return { status: 401, jsonBody: { error: "unauthorized" }, headers };
       }
       context.error(err);
-      return { status: 500, jsonBody: { error: "internal error" } };
+      return { status: 500, jsonBody: { error: "internal error" }, headers };
     }
   };
 }
@@ -40,7 +57,7 @@ const toNote = (item) => ({
 // GET /api/notes – list the signed-in user's notes.
 app.http("listNotes", {
   route: "notes",
-  methods: ["GET"],
+  methods: ["GET", "OPTIONS"],
   authLevel: "anonymous",
   handler: secured(async (_request, user) => {
     const out = await ddb.send(new QueryCommand({
@@ -98,7 +115,7 @@ app.http("createNote", {
 // GET /api/notes/{id}/download – presigned download URL for an uploaded note.
 app.http("downloadNote", {
   route: "notes/{id}/download",
-  methods: ["GET"],
+  methods: ["GET", "OPTIONS"],
   authLevel: "anonymous",
   handler: secured(async (request, user) => {
     const out = await ddb.send(new GetItemCommand({
