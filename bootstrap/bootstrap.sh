@@ -11,7 +11,7 @@ WORK=$(mktemp -d)
 winpath() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
 
 GH_REPO="${GH_REPO:-nurtopluyurek/cse415-studynotes}"
-AZ_LOCATION="${AZ_LOCATION:-westeurope}"
+AZ_LOCATION="${AZ_LOCATION:-northeurope}"
 AWS_REGION="${AWS_REGION:-eu-north-1}"
 
 SUB_ID=$(az account show --query id -o tsv)
@@ -23,7 +23,7 @@ ME_OID=$(az ad signed-in-user show --query id -o tsv)
 echo "== Azure: remote state storage"
 TF_RG=rg-tfstate
 TF_SA="sttfstate${SUFFIX}"
-az group create -n "$TF_RG" -l "$AZ_LOCATION" -o none
+az group show -n "$TF_RG" -o none 2>/dev/null || az group create -n "$TF_RG" -l "$AZ_LOCATION" -o none
 az storage account show -n "$TF_SA" -g "$TF_RG" -o none 2>/dev/null || \
   az storage account create -n "$TF_SA" -g "$TF_RG" -l "$AZ_LOCATION" --sku Standard_LRS \
     --allow-shared-key-access false --allow-blob-public-access false --min-tls-version TLS1_2 -o none

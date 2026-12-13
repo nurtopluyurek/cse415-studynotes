@@ -1,6 +1,6 @@
 variable "location" {
   type    = string
-  default = "westeurope"
+  default = "northeurope"
 }
 
 variable "entra_client_id" {
@@ -16,4 +16,10 @@ variable "aws_state_bucket" {
 variable "aws_region" {
   type    = string
   default = "eu-north-1"
+}
+
+variable "swa_location" {
+  description = "Static Web Apps is only offered in a few regions; content is served globally anyway."
+  type        = string
+  default     = "eastus2"
 }
