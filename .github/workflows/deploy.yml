@@ -67,6 +67,21 @@ jobs:
         run: npm install --omit=dev --no-audit --no-fund
 
       - name: Deploy API to Azure Functions
+        id: func_deploy
+        continue-on-error: true
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ steps.azure.outputs.function_app_name }}
+          package: api
+          sku: flexconsumption
+
+      # On a fresh environment the Function's storage role may still be propagating; retry once.
+      - name: Retry API deploy after role propagation
+        if: steps.func_deploy.outcome == 'failure'
+        run: sleep 90
+
+      - name: Deploy API to Azure Functions (retry)
+        if: steps.func_deploy.outcome == 'failure'
         uses: Azure/functions-action@v1
         with:
           app-name: ${{ steps.azure.outputs.function_app_name }}
@@ -100,7 +115,6 @@ jobs:
           action: upload
           app_location: frontend
           skip_app_build: true
-          skip_api_build: true
 
       - name: Summary
         run: |
